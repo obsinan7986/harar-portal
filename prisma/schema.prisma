@@ -11,3 +11,83 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum CategoryType {
+  ATTRACTION
+  FACILITY
+}
+
+enum Status {
+  DRAFT
+  PUBLISHED
+}
+
+model Category {
+  id          Int          @id @default(autoincrement())
+  name        String
+  type        CategoryType
+  attractions Attraction[]
+  facilities  Facility[]
+
+  @@unique([name, type])
+}
+
+model Attraction {
+  id           Int       @id @default(autoincrement())
+  slug         String    @unique
+  nameEn       String
+  categoryId   Int
+  category     Category  @relation(fields: [categoryId], references: [id])
+  description  String
+  history      String?
+  latitude     Float
+  longitude    Float
+  openingHours String?
+  entryFee     String?
+  visitorRules String?
+  source       String?
+  status       Status    @default(DRAFT)
+  verifiedAt   DateTime?
+  images       Image[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status])
+  @@index([categoryId])
+}
+
+model Facility {
+  id         Int       @id @default(autoincrement())
+  name       String
+  categoryId Int
+  category   Category  @relation(fields: [categoryId], references: [id])
+  latitude   Float
+  longitude  Float
+  phone      String?
+  hours      String?
+  priceRange String?
+  source     String?
+  status     Status    @default(DRAFT)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status])
+  @@index([categoryId])
+}
+
+model Image {
+  id           Int        @id @default(autoincrement())
+  url          String
+  alt          String
+  attractionId Int
+  attraction   Attraction @relation(fields: [attractionId], references: [id], onDelete: Cascade)
+}
+
+model Admin {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  role         String   @default("ADMIN")
+  createdAt    DateTime @default(now())
+}
