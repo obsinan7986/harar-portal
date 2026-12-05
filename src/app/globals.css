@@ -1,8 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7f9f6;
+  --foreground: #14221a;
+  --surface: #ffffff;
+  --muted: #42554a;
+  --border: #d7e2da;
+  --primary: #14532d;
+  --primary-hover: #0f3f22;
+  --accent: #b45309;
+  --accent-soft: #fef3c7;
 }
 
 @theme inline {
@@ -12,15 +19,24 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Visible keyboard focus indicator across interactive elements */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Keep Leaflet map controls layered cleanly below sticky headers if any */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 0;
 }
