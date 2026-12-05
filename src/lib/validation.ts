@@ -11,25 +11,46 @@ export const HARAR_BOUNDS = {
   maxLng: 42.3,
 } as const;
 
+export function isInsideHararBounds(
+  latitude: number,
+  longitude: number,
+): boolean {
+  return (
+    latitude >= HARAR_BOUNDS.minLat &&
+    latitude <= HARAR_BOUNDS.maxLat &&
+    longitude >= HARAR_BOUNDS.minLng &&
+    longitude <= HARAR_BOUNDS.maxLng
+  );
+}
+
 const statusSchema = z.enum(["DRAFT", "PUBLISHED"]);
 
 const optionalTrimmedText = (maxLength = 1000) =>
   z.string().trim().max(maxLength).optional();
 
-const latitudeSchema = z
-  .number()
+const worldLatitudeSchema = z
+  .number({ error: "Latitude must be a number" })
+  .refine((value) => Number.isFinite(value), "Latitude must be a valid number")
   .min(-90, "Latitude must be between -90 and 90")
-  .max(90, "Latitude must be between -90 and 90")
+  .max(90, "Latitude must be between -90 and 90");
+
+const worldLongitudeSchema = z
+  .number({ error: "Longitude must be a number" })
+  .refine(
+    (value) => Number.isFinite(value),
+    "Longitude must be a valid number",
+  )
+  .min(-180, "Longitude must be between -180 and 180")
+  .max(180, "Longitude must be between -180 and 180");
+
+const latitudeSchema = worldLatitudeSchema
   // Extra check: keep coordinates inside the rough Harar area (verify against the real map later).
   .refine(
     (lat) => lat >= HARAR_BOUNDS.minLat && lat <= HARAR_BOUNDS.maxLat,
     `Latitude must be inside the rough Harar area (${HARAR_BOUNDS.minLat} to ${HARAR_BOUNDS.maxLat})`,
   );
 
-const longitudeSchema = z
-  .number()
-  .min(-180, "Longitude must be between -180 and 180")
-  .max(180, "Longitude must be between -180 and 180")
+const longitudeSchema = worldLongitudeSchema
   // Extra check: keep coordinates inside the rough Harar area (verify against the real map later).
   .refine(
     (lng) => lng >= HARAR_BOUNDS.minLng && lng <= HARAR_BOUNDS.maxLng,
@@ -73,7 +94,91 @@ const facilityBaseSchema = z.object({
 export const createFacilitySchema = facilityBaseSchema;
 export const updateFacilitySchema = facilityBaseSchema.partial();
 
+export const adminAttractionSchema = z
+  .object({
+    nameEn: z.string().trim().min(1, "Name is required").max(200),
+    slug: z
+      .string()
+      .trim()
+      .min(1, "Slug is required")
+      .max(200)
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        "Slug must use lowercase letters, numbers, and hyphens only",
+      ),
+    categoryId: z.number().int().positive("Category is required"),
+    description: z
+      .string()
+      .trim()
+      .min(1, "Description is required")
+      .max(2000, "Description must be 2000 characters or fewer"),
+    history: optionalTrimmedText(5000),
+    latitude: worldLatitudeSchema,
+    longitude: worldLongitudeSchema,
+    openingHours: optionalTrimmedText(300),
+    entryFee: optionalTrimmedText(200),
+    visitorRules: optionalTrimmedText(1000),
+    source: optionalTrimmedText(300),
+    status: statusSchema,
+    verifiedAt: z.date().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status === "PUBLISHED" && !data.source?.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["source"],
+        message: "A source is required before publishing.",
+      });
+    }
+  });
+
+export const adminFacilitySchema = z
+  .object({
+    name: z.string().trim().min(1, "Name is required").max(200),
+    categoryId: z.number().int().positive("Category is required"),
+    latitude: worldLatitudeSchema,
+    longitude: worldLongitudeSchema,
+    phone: optionalTrimmedText(100),
+    hours: optionalTrimmedText(300),
+    priceRange: optionalTrimmedText(150),
+    source: optionalTrimmedText(300),
+    status: statusSchema,
+    verifiedAt: z.date().nullable().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.status === "PUBLISHED" && !data.source?.trim()) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["source"],
+        message: "A source is required before publishing.",
+      });
+    }
+  });
+
+export const categorySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Category name is required")
+    .max(80, "Category name must be 80 characters or fewer"),
+  type: z.enum(["ATTRACTION", "FACILITY"]),
+});
+
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
+export const MAX_IMAGES_PER_ATTRACTION = 6;
+
+export const imageUploadSchema = z.object({
+  alt: z
+    .string()
+    .trim()
+    .min(1, "Alt text is required")
+    .max(200, "Alt text must be 200 characters or fewer"),
+});
+
 export type CreateAttractionInput = z.infer<typeof createAttractionSchema>;
 export type UpdateAttractionInput = z.infer<typeof updateAttractionSchema>;
 export type CreateFacilityInput = z.infer<typeof createFacilitySchema>;
 export type UpdateFacilityInput = z.infer<typeof updateFacilitySchema>;
+export type AdminAttractionInput = z.infer<typeof adminAttractionSchema>;
+export type AdminFacilityInput = z.infer<typeof adminFacilitySchema>;
+export type CategoryFormInput = z.infer<typeof categorySchema>;
