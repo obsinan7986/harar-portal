@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AddToPlanButton } from "@/components/AddToPlanButton";
 import { DistanceBadge } from "@/components/DistanceBadge";
 import type { AttractionListItem } from "@/lib/queries";
 
@@ -56,13 +57,17 @@ export function AttractionCard({
           {truncateText(attraction.description, 140)}
         </p>
 
-        <div className="mt-4 pt-2">
+        <div className="mt-4 flex flex-wrap items-start gap-2 pt-2">
           <Link
             href={`/attractions/${attraction.slug}`}
             className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#14532d] px-4 text-sm font-semibold text-[#14532d] hover:bg-[#14532d] hover:text-white"
           >
             View details
           </Link>
+          <AddToPlanButton
+            slug={attraction.slug}
+            name={attraction.nameEn}
+          />
         </div>
       </div>
     </article>

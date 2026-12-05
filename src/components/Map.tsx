@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import L from "leaflet";
+import { AddToPlanButton } from "@/components/AddToPlanButton";
 import {
   Circle,
   MapContainer,
@@ -476,6 +477,15 @@ export default function MapView({
                           Directions here
                         </button>
                       </div>
+                      {item.type === "attraction" && item.slug && (
+                        <div className="pt-1">
+                          <AddToPlanButton
+                            slug={item.slug}
+                            name={item.name}
+                            compact
+                          />
+                        </div>
+                      )}
                     </div>
                   </Popup>
                 </Marker>

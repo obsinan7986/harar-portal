@@ -7,6 +7,7 @@ import {
   createAttractionSchema,
   isInsideHararBounds,
   nearbyQuerySchema,
+  planRouteRequestSchema,
   routeRequestSchema,
 } from "./validation";
 
@@ -157,5 +158,52 @@ describe("validation schemas", () => {
         radius: 300,
       }).success,
     ).toBe(false);
+  });
+
+  it("validates planRouteRequestSchema for 2-10 points inside Harar", () => {
+    const validTwo = planRouteRequestSchema.safeParse({
+      points: [
+        { latitude: 9.31, longitude: 42.12 },
+        { latitude: 9.312, longitude: 42.122 },
+      ],
+    });
+    expect(validTwo.success).toBe(true);
+
+    const tenPoints = Array.from({ length: 10 }, (_, idx) => ({
+      latitude: 9.31 + idx * 0.001,
+      longitude: 42.12,
+    }));
+    expect(planRouteRequestSchema.safeParse({ points: tenPoints }).success).toBe(
+      true,
+    );
+
+    const onePoint = planRouteRequestSchema.safeParse({
+      points: [{ latitude: 9.31, longitude: 42.12 }],
+    });
+    expect(onePoint.success).toBe(false);
+
+    const elevenPoints = Array.from({ length: 11 }, (_, idx) => ({
+      latitude: 9.31 + idx * 0.001,
+      longitude: 42.12,
+    }));
+    expect(
+      planRouteRequestSchema.safeParse({ points: elevenPoints }).success,
+    ).toBe(false);
+
+    const outside = planRouteRequestSchema.safeParse({
+      points: [
+        { latitude: 9.0, longitude: 38.75 },
+        { latitude: 9.31, longitude: 42.12 },
+      ],
+    });
+    expect(outside.success).toBe(false);
+
+    const nanPoint = planRouteRequestSchema.safeParse({
+      points: [
+        { latitude: Number.NaN, longitude: 42.12 },
+        { latitude: 9.31, longitude: 42.12 },
+      ],
+    });
+    expect(nanPoint.success).toBe(false);
   });
 });

@@ -163,6 +163,37 @@ export async function getFacilityById(id: number) {
   });
 }
 
+export async function getStopsBySlugs(slugs: string[]) {
+  const cleanSlugs = Array.from(
+    new Set(slugs.map((s) => s.trim()).filter(Boolean)),
+  ).slice(0, 10);
+
+  if (cleanSlugs.length === 0) {
+    return [];
+  }
+
+  const status = getPublicStatusFilter();
+
+  return prisma.attraction.findMany({
+    where: {
+      slug: { in: cleanSlugs },
+      ...(status ? { status } : {}),
+    },
+    select: {
+      id: true,
+      slug: true,
+      nameEn: true,
+      latitude: true,
+      longitude: true,
+      category: {
+        select: {
+          name: true,
+        },
+      },
+    },
+  });
+}
+
 export async function getCategories(type?: CategoryType) {
   return prisma.category.findMany({
     where: type ? { type } : undefined,

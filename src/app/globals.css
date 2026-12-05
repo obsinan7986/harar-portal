@@ -40,3 +40,15 @@ textarea:focus-visible {
   font-family: inherit;
   z-index: 0;
 }
+
+@media print {
+  .no-print,
+  .leaflet-control-container {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}

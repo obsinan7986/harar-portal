@@ -224,6 +224,17 @@ export const routeRequestSchema = z.object({
   to: routePointSchema,
 });
 
+export const planRouteRequestSchema = z.object({
+  points: z
+    .array(routePointSchema)
+    .min(2, "At least 2 points are required to calculate a route")
+    .max(10, "Maximum 10 points allowed per plan route request"),
+});
+
+export const stopSlugsSchema = z
+  .array(z.string().trim().min(1).max(200))
+  .max(10, "Maximum 10 stops allowed");
+
 export type CreateAttractionInput = z.infer<typeof createAttractionSchema>;
 export type UpdateAttractionInput = z.infer<typeof updateAttractionSchema>;
 export type CreateFacilityInput = z.infer<typeof createFacilitySchema>;
@@ -233,3 +244,4 @@ export type AdminFacilityInput = z.infer<typeof adminFacilitySchema>;
 export type CategoryFormInput = z.infer<typeof categorySchema>;
 export type NearbyQueryInput = z.infer<typeof nearbyQuerySchema>;
 export type RouteRequestInput = z.infer<typeof routeRequestSchema>;
+export type PlanRouteRequestInput = z.infer<typeof planRouteRequestSchema>;

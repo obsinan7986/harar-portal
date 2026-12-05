@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AddToPlanButton } from "@/components/AddToPlanButton";
 import { formatDistance } from "@/lib/distance";
 import { getNearby, type NearbyItem } from "@/lib/nearby";
 import { getAttractionBySlug } from "@/lib/queries";
@@ -117,12 +118,18 @@ async function AttractionDetailContent({ params }: { params: Params }) {
           </p>
         </div>
 
-        <Link
-          href={`/map?focus=${encodeURIComponent(attraction.slug)}`}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#14532d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0f3f22]"
-        >
-          View on map
-        </Link>
+        <div className="flex flex-wrap items-start gap-2">
+          <Link
+            href={`/map?focus=${encodeURIComponent(attraction.slug)}`}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-[#14532d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0f3f22]"
+          >
+            View on map
+          </Link>
+          <AddToPlanButton
+            slug={attraction.slug}
+            name={attraction.nameEn}
+          />
+        </div>
       </header>
 
       <section aria-label="Photos" className="mt-6">
