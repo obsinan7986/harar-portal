@@ -175,6 +175,55 @@ export const imageUploadSchema = z.object({
     .max(200, "Alt text must be 200 characters or fewer"),
 });
 
+export const ALLOWED_NEARBY_RADII = [250, 500, 1000, 2000] as const;
+
+export const nearbyQuerySchema = z.object({
+  lat: worldLatitudeSchema,
+  lng: worldLongitudeSchema,
+  radius: z
+    .number()
+    .int()
+    .refine(
+      (value): value is (typeof ALLOWED_NEARBY_RADII)[number] =>
+        (ALLOWED_NEARBY_RADII as readonly number[]).includes(value),
+      "Radius must be 250, 500, 1000, or 2000 metres",
+    )
+    .default(500),
+  type: z.enum(["all", "attraction", "facility"]).default("all"),
+  categoryId: z.number().int().positive().optional(),
+});
+
+/**
+ * Extended Harar bounding box for POST /api/route so the endpoint cannot be used
+ * as an open worldwide routing proxy. Please confirm these bounds on the map later.
+ */
+export const EXTENDED_HARAR_BOUNDS = {
+  minLat: 9.15,
+  maxLat: 9.5,
+  minLng: 41.95,
+  maxLng: 42.35,
+} as const;
+
+const routePointSchema = z.object({
+  latitude: worldLatitudeSchema.refine(
+    (lat) =>
+      lat >= EXTENDED_HARAR_BOUNDS.minLat &&
+      lat <= EXTENDED_HARAR_BOUNDS.maxLat,
+    `Latitude must be inside the Harar area (${EXTENDED_HARAR_BOUNDS.minLat} to ${EXTENDED_HARAR_BOUNDS.maxLat})`,
+  ),
+  longitude: worldLongitudeSchema.refine(
+    (lng) =>
+      lng >= EXTENDED_HARAR_BOUNDS.minLng &&
+      lng <= EXTENDED_HARAR_BOUNDS.maxLng,
+    `Longitude must be inside the Harar area (${EXTENDED_HARAR_BOUNDS.minLng} to ${EXTENDED_HARAR_BOUNDS.maxLng})`,
+  ),
+});
+
+export const routeRequestSchema = z.object({
+  from: routePointSchema,
+  to: routePointSchema,
+});
+
 export type CreateAttractionInput = z.infer<typeof createAttractionSchema>;
 export type UpdateAttractionInput = z.infer<typeof updateAttractionSchema>;
 export type CreateFacilityInput = z.infer<typeof createFacilitySchema>;
@@ -182,3 +231,5 @@ export type UpdateFacilityInput = z.infer<typeof updateFacilitySchema>;
 export type AdminAttractionInput = z.infer<typeof adminAttractionSchema>;
 export type AdminFacilityInput = z.infer<typeof adminFacilitySchema>;
 export type CategoryFormInput = z.infer<typeof categorySchema>;
+export type NearbyQueryInput = z.infer<typeof nearbyQuerySchema>;
+export type RouteRequestInput = z.infer<typeof routeRequestSchema>;

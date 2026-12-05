@@ -6,6 +6,8 @@ import {
   categorySchema,
   createAttractionSchema,
   isInsideHararBounds,
+  nearbyQuerySchema,
+  routeRequestSchema,
 } from "./validation";
 
 describe("validation schemas", () => {
@@ -111,5 +113,49 @@ describe("validation schemas", () => {
       detectImageType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])),
     ).toBe("png");
     expect(detectImageType(Buffer.from("not an image at all"))).toBeNull();
+  });
+
+  it("validates routeRequestSchema within extended Harar bounds", () => {
+    expect(
+      routeRequestSchema.safeParse({
+        from: { latitude: 9.31, longitude: 42.12 },
+        to: { latitude: 9.315, longitude: 42.125 },
+      }).success,
+    ).toBe(true);
+
+    // Outside extended Harar bounds (Addis Ababa)
+    expect(
+      routeRequestSchema.safeParse({
+        from: { latitude: 9.0, longitude: 38.75 },
+        to: { latitude: 9.31, longitude: 42.12 },
+      }).success,
+    ).toBe(false);
+
+    // Invalid numbers (NaN)
+    expect(
+      routeRequestSchema.safeParse({
+        from: { latitude: Number.NaN, longitude: 42.12 },
+        to: { latitude: 9.31, longitude: 42.12 },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates nearbyQuerySchema allowed radii", () => {
+    expect(
+      nearbyQuerySchema.safeParse({
+        lat: 9.31,
+        lng: 42.12,
+        radius: 500,
+        type: "all",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      nearbyQuerySchema.safeParse({
+        lat: 9.31,
+        lng: 42.12,
+        radius: 300,
+      }).success,
+    ).toBe(false);
   });
 });

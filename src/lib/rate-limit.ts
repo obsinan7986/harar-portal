@@ -49,3 +49,29 @@ export function recordFailedLogin(email: string, ip: string): void {
 export function clearFailedLogins(email: string, ip: string): void {
   attempts.delete(makeKey(email, ip));
 }
+
+const ROUTE_MAX_REQUESTS = 30;
+const ROUTE_WINDOW_MS = 15 * 60 * 1000;
+const routeRequests = new Map<string, AttemptRecord>();
+
+/**
+ * Simple in-memory per-IP rate limiter for POST /api/route.
+ * Resets on server restart and does not share state across instances.
+ */
+export function checkRouteRateLimit(ip: string): boolean {
+  const key = ip.trim() || "unknown";
+  const now = Date.now();
+  const existing = routeRequests.get(key);
+
+  if (!existing || now > existing.resetAt) {
+    routeRequests.set(key, { count: 1, resetAt: now + ROUTE_WINDOW_MS });
+    return true;
+  }
+
+  if (existing.count >= ROUTE_MAX_REQUESTS) {
+    return false;
+  }
+
+  existing.count += 1;
+  return true;
+}

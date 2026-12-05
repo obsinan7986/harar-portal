@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DistanceBadge } from "@/components/DistanceBadge";
 import type { AttractionListItem } from "@/lib/queries";
 
 function truncateText(text: string, maxLength = 140): string {
@@ -45,6 +46,11 @@ export function AttractionCard({
         <h3 className="mt-2 text-lg font-semibold leading-snug text-[#14221a]">
           {attraction.nameEn}
         </h3>
+
+        <DistanceBadge
+          latitude={attraction.latitude}
+          longitude={attraction.longitude}
+        />
 
         <p className="mt-2 flex-1 text-sm leading-relaxed text-[#42554a]">
           {truncateText(attraction.description, 140)}

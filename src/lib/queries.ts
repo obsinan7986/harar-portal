@@ -1,5 +1,5 @@
-import { CategoryType, Status } from "@/generated/prisma/client";
-import { prisma } from "@/lib/db";
+import { CategoryType, Status } from "../generated/prisma/client";
+import { prisma } from "./db";
 
 /**
  * In production, drafts are never shown on public pages regardless of SHOW_DRAFTS.
@@ -123,6 +123,36 @@ export async function getFacilities() {
       name: true,
       latitude: true,
       longitude: true,
+      category: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+  });
+}
+
+export async function getFacilityById(id: number) {
+  if (!Number.isInteger(id) || id <= 0) {
+    return null;
+  }
+  const status = getPublicStatusFilter();
+
+  return prisma.facility.findFirst({
+    where: {
+      id,
+      ...(status ? { status } : {}),
+    },
+    select: {
+      id: true,
+      name: true,
+      latitude: true,
+      longitude: true,
+      phone: true,
+      hours: true,
+      priceRange: true,
+      verifiedAt: true,
       category: {
         select: {
           id: true,

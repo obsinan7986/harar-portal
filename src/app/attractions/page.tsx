@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AttractionCard } from "@/components/AttractionCard";
+import { AttractionsListClient } from "@/components/AttractionsListClient";
 import { getAttractions, getCategories } from "@/lib/queries";
 
 export const metadata: Metadata = {
@@ -137,11 +137,7 @@ async function AttractionsContent({
           )}
         </div>
       ) : (
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {attractions.map((attraction) => (
-            <AttractionCard key={attraction.id} attraction={attraction} />
-          ))}
-        </div>
+        <AttractionsListClient attractions={attractions} />
       )}
     </>
   );

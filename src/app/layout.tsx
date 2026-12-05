@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
+import { LocationProvider } from "@/components/LocationProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -62,6 +63,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </li>
                 <li>
                   <Link
+                    href="/nearby"
+                    className="inline-flex min-h-[44px] items-center rounded-md px-3 text-sm font-medium text-[#14221a] hover:bg-[#e6f2ea] hover:text-[#14532d]"
+                  >
+                    Nearby
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href="/map"
                     className="inline-flex min-h-[44px] items-center rounded-md px-3 text-sm font-medium text-[#14221a] hover:bg-[#e6f2ea] hover:text-[#14532d]"
                   >
@@ -73,7 +82,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
         </header>
 
-        <main className="flex-1">{children}</main>
+        <LocationProvider>
+          <main className="flex-1">{children}</main>
+        </LocationProvider>
 
         <footer className="border-t border-[#d7e2da] bg-white">
           <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-[#42554a]">

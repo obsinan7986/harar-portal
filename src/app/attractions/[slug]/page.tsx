@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { formatDistance } from "@/lib/distance";
+import { getNearby, type NearbyItem } from "@/lib/nearby";
 import { getAttractionBySlug } from "@/lib/queries";
 
 type Params = Promise<{ slug: string }>;
@@ -35,12 +37,57 @@ export async function generateMetadata({
   };
 }
 
+function groupNearbyFacility(categoryName: string): string {
+  const lower = categoryName.toLowerCase();
+  if (lower.includes("restaurant") || lower.includes("cafe")) {
+    return "Food & Drink";
+  }
+  if (lower.includes("hotel")) {
+    return "Hotels";
+  }
+  if (lower.includes("atm") || lower.includes("bank")) {
+    return "ATM & Banking";
+  }
+  if (lower.includes("toilet")) {
+    return "Toilets";
+  }
+  if (lower.includes("pharmacy") || lower.includes("clinic")) {
+    return "Pharmacy & Clinic";
+  }
+  if (lower.includes("transport")) {
+    return "Transport";
+  }
+  return "Other Services";
+}
+
 async function AttractionDetailContent({ params }: { params: Params }) {
   const { slug } = await params;
   const attraction = await getAttractionBySlug(slug);
 
   if (!attraction) {
     notFound();
+  }
+
+  const nearbyItems = await getNearby({
+    latitude: attraction.latitude,
+    longitude: attraction.longitude,
+    radiusMeters: 500,
+    excludeAttractionId: attraction.id,
+  });
+
+  const nearbyAttractions = nearbyItems.filter(
+    (item) => item.type === "attraction",
+  );
+  const nearbyFacilities = nearbyItems.filter(
+    (item) => item.type === "facility",
+  );
+
+  const facilityGroups = new Map<string, NearbyItem[]>();
+  for (const facility of nearbyFacilities) {
+    const group = groupNearbyFacility(facility.categoryName);
+    const list = facilityGroups.get(group) ?? [];
+    list.push(facility);
+    facilityGroups.set(group, list);
   }
 
   return (
@@ -153,6 +200,107 @@ async function AttractionDetailContent({ params }: { params: Params }) {
             "No specific site rules listed yet. Please dress modestly and respect local heritage and religious customs."}
         </p>
       </aside>
+
+      <section
+        aria-labelledby="nearby-section-heading"
+        className="mt-8 rounded-xl border border-[#d7e2da] bg-white p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2
+              id="nearby-section-heading"
+              className="text-lg font-semibold text-[#14221a]"
+            >
+              Nearby (within 500 m)
+            </h2>
+            <p className="text-sm text-[#42554a]">
+              Facilities and other attractions close to {attraction.nameEn}.
+            </p>
+          </div>
+          <Link
+            href={`/map?focus=${encodeURIComponent(attraction.slug)}`}
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-[#14532d] px-4 text-sm font-semibold text-[#14532d] hover:bg-[#14532d] hover:text-white"
+          >
+            See more on the map
+          </Link>
+        </div>
+
+        {nearbyItems.length === 0 ? (
+          <p className="mt-4 text-sm text-[#42554a]">
+            No nearby attractions or facilities found within 500 m.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-6">
+            {Array.from(facilityGroups.entries()).map(([groupName, list]) => (
+              <div key={groupName}>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-[#92400e]">
+                  {groupName}
+                </h3>
+                <ul className="mt-2 divide-y divide-[#d7e2da] rounded-lg border border-[#d7e2da]">
+                  {list.map((facility) => (
+                    <li
+                      key={`facility-${facility.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+                    >
+                      <div>
+                        <p className="font-semibold text-[#14221a]">
+                          {facility.name}
+                        </p>
+                        <p className="text-xs text-[#42554a]">
+                          {facility.categoryName} &middot;{" "}
+                          {formatDistance(facility.distanceMeters)} &middot;
+                          about {facility.walkingMinutes} min
+                        </p>
+                      </div>
+                      <Link
+                        href={`/facilities/${facility.id}`}
+                        className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#14532d] hover:underline"
+                      >
+                        Details
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+
+            {nearbyAttractions.length > 0 && (
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-[#14532d]">
+                  Nearby Attractions
+                </h3>
+                <ul className="mt-2 divide-y divide-[#d7e2da] rounded-lg border border-[#d7e2da]">
+                  {nearbyAttractions.map((other) => (
+                    <li
+                      key={`attraction-${other.id}`}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm"
+                    >
+                      <div>
+                        <p className="font-semibold text-[#14221a]">
+                          {other.name}
+                        </p>
+                        <p className="text-xs text-[#42554a]">
+                          {other.categoryName} &middot;{" "}
+                          {formatDistance(other.distanceMeters)} &middot; about{" "}
+                          {other.walkingMinutes} min
+                        </p>
+                      </div>
+                      {other.slug && (
+                        <Link
+                          href={`/attractions/${other.slug}`}
+                          className="inline-flex min-h-[44px] items-center text-sm font-semibold text-[#14532d] hover:underline"
+                        >
+                          Details
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
     </article>
   );
 }
